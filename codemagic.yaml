@@ -1,0 +1,28 @@
+workflows:
+  cloudweb-deploy:
+    name: cloudweb-deploy
+    instance_type: linux_x2
+    max_build_duration: 30
+    environment:
+      groups:
+        - cloudweb
+      node: 24
+      vars:
+        CLOUDWEB_URL: "https://panel.cloudweb.sk"
+        CLOUDWEB_HOSTING: "63f0e89c-5ddf-499e-a40e-718397a80609"
+    scripts:
+    - name: Install Go
+      script: |
+        curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C "$HOME" -xz
+        echo "PATH=$HOME/go/bin:$PATH" >> $CM_ENV
+    - name: Frontend
+      script: |
+        npm ci
+        npm run build
+    - name: Backend
+      script: |
+        CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o app .
+    - name: Deploy
+      script: |
+        curl -fsSL -o cloudweb-deploy.sh "$CLOUDWEB_URL/ci/cloudweb-deploy-v1.sh"
+        sh cloudweb-deploy.sh --runtime go
